@@ -14,4 +14,4 @@ Desarrollar una aplicación modular que permita incorporar nuevos juegos de mane
 - Progreso de los jugadores.
 
 ## Desarrollo
-Proyecto en fase inicial.
+Proyecto en fase inicial

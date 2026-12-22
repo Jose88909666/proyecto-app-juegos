@@ -1,0 +1,298 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MENTE - Atención</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  background: #101827;
+  color: white;
+  font-family: Arial, sans-serif;
+  text-align: center;
+  margin: 0;
+  padding: 16px;
+}
+h1 { color: #a99aff; }
+a { color: #b5a7ff; }
+button, select {
+  background: #202e45;
+  color: white;
+  border: 1px solid #465674;
+  border-radius: 12px;
+  padding: 12px;
+  font-size: 16px;
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  max-width: 450px;
+  margin: 18px auto;
+}
+.stat {
+  background: #202e45;
+  border-radius: 12px;
+  padding: 10px 4px;
+}
+.stat b {
+  display: block;
+  font-size: 22px;
+  margin-top: 6px;
+}
+#board {
+  display: grid;
+  gap: 8px;
+  max-width: 450px;
+  margin: 16px auto;
+}
+.tile {
+  aspect-ratio: 1;
+  min-width: 0;
+  padding: 0;
+  font-size: 23px;
+  font-weight: bold;
+  touch-action: manipulation;
+}
+.correct {
+  visibility: hidden;
+}
+.wrong {
+  background: #a83242;
+}
+#message {
+  min-height: 48px;
+  font-weight: bold;
+}
+#next {
+  color: #b5a7ff;
+  font-size: 28px;
+}
+#record {
+  color: #f5ce68;
+}
+</style>
+</head>
+<body>
+
+<a href="index.html">← Menú principal</a>
+
+<h1>Atención</h1>
+<p>Encuentra los números en orden ascendente.</p>
+
+<label for="level">Dificultad:</label>
+<select id="level" onchange="prepare()">
+  <option value="9">Fácil</option>
+  <option value="16" selected>Normal</option>
+  <option value="25">Difícil</option>
+</select>
+
+<div class="stats">
+  <div class="stat">
+    Vidas
+    <b id="lives">❤️❤️❤️</b>
+  </div>
+  <div class="stat">
+    Puntos
+    <b id="score">0</b>
+  </div>
+  <div class="stat">
+    Tiempo
+    <b id="time">0.0 s</b>
+  </div>
+</div>
+
+<p>Siguiente número: <b id="next">1</b></p>
+
+<div id="record"></div>
+<div id="board"></div>
+<div id="message" aria-live="polite"></div>
+
+<button id="start" onclick="startGame()">
+  Comenzar partida
+</button>
+
+<script>
+const $ = id => document.getElementById(id);
+
+let total = 16;
+let next = 1;
+let lives = 3;
+let score = 0;
+let active = false;
+let started = 0;
+let elapsed = 0;
+let timer = null;
+
+function shuffle(array) {
+  for (let i = array.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [array[i], array[j]] = [array[j], array[i]];
+  }
+  return array;
+}
+
+function recordKey() {
+  return "mente_atencion_record_" + total;
+}
+
+function getRecord() {
+  try {
+    const value = Number(localStorage.getItem(recordKey()));
+    return value > 0 ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+function showRecord() {
+  const record = getRecord();
+  $("record").textContent = record === null
+    ? "🏆 Récord: sin registrar"
+    : "🏆 Récord: " + record.toFixed(1) + " s";
+}
+
+function update() {
+  $("lives").textContent =
+    "❤️".repeat(lives) + "🖤".repeat(3 - lives);
+  $("score").textContent = score;
+  $("next").textContent = next <= total ? next : "✓";
+  $("time").textContent = elapsed.toFixed(1) + " s";
+}
+
+function stopTimer() {
+  clearInterval(timer);
+  timer = null;
+  active = false;
+}
+
+function prepare() {
+  stopTimer();
+  total = Number($("level").value);
+  next = 1;
+  lives = 3;
+  score = 0;
+  elapsed = 0;
+
+  $("board").innerHTML = "";
+  $("message").textContent = "Pulsa Comenzar partida.";
+  $("message").style.color = "white";
+  $("start").textContent = "Comenzar partida";
+
+  update();
+  showRecord();
+}
+
+function startGame() {
+  prepare();
+
+  const numbers = shuffle(
+    Array.from({length: total}, (_, i) => i + 1)
+  );
+
+  const columns = Math.sqrt(total);
+  $("board").style.gridTemplateColumns =
+    "repeat(" + columns + ", 1fr)";
+
+  numbers.forEach(number => {
+    const button = document.createElement("button");
+    button.className = "tile";
+    button.textContent = number;
+    button.onclick = () => choose(number, button);
+    $("board").appendChild(button);
+  });
+
+  $("message").textContent = "¡Encuentra el número 1!";
+  $("start").textContent = "Reiniciar partida";
+
+  active = true;
+  started = performance.now();
+
+  timer = setInterval(() => {
+    elapsed = (performance.now() - started) / 1000;
+    $("time").textContent = elapsed.toFixed(1) + " s";
+  }, 100);
+}
+
+function choose(number, button) {
+  if (!active) return;
+
+  if (number === next) {
+    button.classList.add("correct");
+    button.disabled = true;
+
+    score += 10;
+    next++;
+
+    $("message").style.color = "#6ee7a0";
+    $("message").textContent = "¡Correcto! +10 puntos";
+
+    if (next > total) {
+      finish(true);
+      return;
+    }
+  } else {
+    lives--;
+    score = Math.max(0, score - 5);
+
+    button.classList.add("wrong");
+
+    setTimeout(() => {
+      button.classList.remove("wrong");
+    }, 350);
+
+    $("message").style.color = "#ff9292";
+    $("message").textContent =
+      "Incorrecto. Busca el número " + next;
+
+    if (lives === 0) {
+      finish(false);
+      return;
+    }
+  }
+
+  update();
+}
+
+function finish(won) {
+  elapsed = (performance.now() - started) / 1000;
+  stopTimer();
+
+  $("board").querySelectorAll("button").forEach(button => {
+    button.disabled = true;
+  });
+
+  if (won) {
+    $("message").style.color = "#6ee7a0";
+    $("message").textContent =
+      "¡Felicitaciones! Completaste el desafío.";
+
+    const record = getRecord();
+
+    if (record === null || elapsed < record) {
+      try {
+        localStorage.setItem(recordKey(), String(elapsed));
+        $("message").textContent =
+          "🏆 ¡Nuevo récord personal!";
+      } catch {
+        $("message").textContent =
+          "¡Completado! No se pudo guardar el récord.";
+      }
+    }
+  } else {
+    $("message").style.color = "#ff9292";
+    $("message").textContent =
+      "Fin de la partida. ¡Inténtalo nuevamente!";
+  }
+
+  $("start").textContent = "Nueva partida";
+  update();
+  showRecord();
+}
+
+prepare();
+</script>
+</body>
+</html>

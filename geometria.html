@@ -1,0 +1,215 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MENTE - Geometría</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  background: #101827;
+  color: white;
+  font-family: Arial, sans-serif;
+  text-align: center;
+  margin: 0;
+  padding: 16px;
+}
+h1 { color: #a99aff; }
+a { color: #b5a7ff; }
+button, select {
+  font-size: 16px;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid #465674;
+  background: #202e45;
+  color: white;
+}
+#board {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  max-width: 550px;
+  margin: 20px auto;
+}
+.tile {
+  min-width: 0;
+  aspect-ratio: 1;
+  padding: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(12px, 3.5vw, 18px);
+  overflow-wrap: anywhere;
+}
+.tile svg {
+  width: 75%;
+  max-height: 85px;
+}
+.selected {
+  background: #5546a5;
+  border: 2px solid #c2b5ff;
+}
+.matched {
+  visibility: hidden;
+}
+#message {
+  min-height: 45px;
+  font-weight: bold;
+}
+.stats {
+  display: flex;
+  justify-content: space-around;
+  background: #202e45;
+  border-radius: 12px;
+  padding: 12px;
+  max-width: 550px;
+  margin: 15px auto;
+}
+</style>
+</head>
+<body>
+
+<a href="index.html">← Menú principal</a>
+<h1>Geometría</h1>
+<p>Relaciona cada figura con su nombre.</p>
+
+<label for="level">Dificultad:</label>
+<select id="level" onchange="startGame()">
+  <option value="4">Fácil</option>
+  <option value="6" selected>Normal</option>
+  <option value="9">Difícil</option>
+</select>
+
+<div class="stats">
+  <span>Puntos: <b id="score">0</b></span>
+  <span>Errores: <b id="errors">0</b></span>
+</div>
+
+<div id="progress"></div>
+<div id="board"></div>
+<div id="message" aria-live="polite"></div>
+
+<button onclick="startGame()">Nueva partida</button>
+
+<script>
+const figures = [
+  ["Triángulo", '<polygon points="50,8 92,88 8,88"/>'],
+  ["Círculo", '<circle cx="50" cy="50" r="40"/>'],
+  ["Cuadrado", '<rect x="12" y="12" width="76" height="76"/>'],
+  ["Rectángulo", '<rect x="6" y="25" width="88" height="50"/>'],
+  ["Rombo", '<polygon points="50,5 80,50 50,95 20,50"/>'],
+  ["Trapecio", '<polygon points="30,20 70,20 92,80 8,80"/>'],
+  ["Pentágono", '<polygon points="50,5 94,37 77,90 23,90 6,37"/>'],
+  ["Hexágono", '<polygon points="25,10 75,10 98,50 75,90 25,90 2,50"/>'],
+  ["Elipse", '<ellipse cx="50" cy="50" rx="45" ry="28"/>']
+];
+
+let selected = null;
+let score = 0;
+let errors = 0;
+let pairs = 0;
+let total = 6;
+
+function shuffle(array) {
+  for (let i = array.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [array[i], array[j]] = [array[j], array[i]];
+  }
+  return array;
+}
+
+function updateStats() {
+  document.getElementById("score").textContent = score;
+  document.getElementById("errors").textContent = errors;
+  document.getElementById("progress").textContent =
+    "Parejas: " + pairs + " de " + total;
+}
+
+function startGame() {
+  selected = null;
+  score = 0;
+  errors = 0;
+  pairs = 0;
+  total = Number(document.getElementById("level").value);
+
+  const board = document.getElementById("board");
+  board.innerHTML = "";
+  document.getElementById("message").textContent = "";
+
+  const tiles = [];
+
+  figures.slice(0, total).forEach((figure, id) => {
+    tiles.push({id, type: "name", content: figure[0]});
+    tiles.push({id, type: "shape", content:
+      '<svg viewBox="0 0 100 100" fill="#4384ce" stroke="#9acbff" stroke-width="2">' +
+      figure[1] + '</svg>'});
+  });
+
+  shuffle(tiles).forEach(tile => {
+    const button = document.createElement("button");
+    button.className = "tile";
+    button.innerHTML = tile.content;
+    button.dataset.id = tile.id;
+    button.dataset.type = tile.type;
+    button.onclick = () => choose(button);
+    board.appendChild(button);
+  });
+
+  updateStats();
+}
+
+function choose(button) {
+  const message = document.getElementById("message");
+
+  if (selected === button) {
+    button.classList.remove("selected");
+    selected = null;
+    return;
+  }
+
+  if (!selected) {
+    selected = button;
+    button.classList.add("selected");
+    message.textContent = "";
+    return;
+  }
+
+  if (selected.dataset.type === button.dataset.type) {
+    selected.classList.remove("selected");
+    selected = button;
+    button.classList.add("selected");
+    return;
+  }
+
+  if (selected.dataset.id === button.dataset.id) {
+    selected.classList.add("matched");
+    button.classList.add("matched");
+    selected.disabled = true;
+    button.disabled = true;
+    score += 10;
+    pairs++;
+    message.style.color = "#6ee7a0";
+    message.textContent = "¡Correcto! +10 puntos";
+  } else {
+    errors++;
+    score = Math.max(0, score - 2);
+    message.style.color = "#ff9292";
+    message.textContent = "No coinciden. Inténtalo nuevamente.";
+  }
+
+  selected.classList.remove("selected");
+  selected = null;
+  updateStats();
+
+  if (pairs === total) {
+    message.style.color = "#6ee7a0";
+    message.textContent =
+      "¡Felicitaciones! Completaste todas las parejas.";
+  }
+}
+
+startGame();
+</script>
+</body>
+</html>

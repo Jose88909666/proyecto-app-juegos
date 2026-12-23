@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MENTE - Lógica</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  background: #101827;
+  color: white;
+  font-family: Arial, sans-serif;
+  text-align: center;
+  margin: 0;
+  padding: 16px;
+}
+h1 { color: #a99aff; }
+a { color: #b5a7ff; }
+button, select {
+  background: #202e45;
+  color: white;
+  border: 1px solid #465674;
+  border-radius: 12px;
+  padding: 14px;
+  font-size: 16px;
+}
+button:disabled { opacity: 0.65; }
+.stats {
+  display: flex;
+  gap: 8px;
+  max-width: 600px;
+  margin: 20px auto;
+}
+.stat {
+  flex: 1;
+  background: #202e45;
+  border-radius: 12px;
+  padding: 12px 4px;
+}
+.stat strong {
+  display: block;
+  font-size: 22px;
+  margin-top: 8px;
+}
+#record { color: #f4d77a; }
+#secuencia {
+  background: #202e45;
+  border-radius: 16px;
+  padding: 25px 8px;
+  font-size: 25px;
+  font-weight: bold;
+  line-height: 1.8;
+  margin: 20px auto;
+  max-width: 600px;
+}
+#opciones {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  max-width: 500px;
+  margin: auto;
+}
+.opcion {
+  min-height: 70px;
+  font-size: 24px;
+}
+.correcta { background: #217346; }
+.incorrecta { background: #a83242; }
+#mensaje {
+  min-height: 55px;
+  line-height: 1.5;
+}
+#inicio, #siguiente {
+  margin: 10px;
+}
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+
+<a href="index.html">← Menú principal</a>
+
+<h1>💡 Lógica</h1>
+<p>Descubre el patrón y completa la secuencia.</p>
+
+<label for="nivel">Dificultad:</label>
+<select id="nivel">
+  <option value="facil">Fácil</option>
+  <option value="normal" selected>Normal</option>
+  <option value="dificil">Difícil</option>
+</select>
+
+<div class="stats">
+  <div class="stat">
+    Vidas
+    <strong id="vidas">❤️❤️❤️</strong>
+  </div>
+  <div class="stat">
+    Puntos
+    <strong id="puntos">0</strong>
+  </div>
+  <div class="stat">
+    Tiempo
+    <strong id="tiempo">0.0 s</strong>
+  </div>
+</div>
+
+<p id="record"></p>
+<p id="ronda"></p>
+
+<div id="secuencia" hidden></div>
+<div id="opciones"></div>
+
+<p id="mensaje" aria-live="polite">
+  Pulsa Comenzar partida.
+</p>
+
+<button id="siguiente" hidden>
+  Continuar
+</button>
+
+<button id="inicio">
+  Comenzar partida
+</button>
+
+<script>
+const $ = id => document.getElementById(id);
+
+let vidas = 3;
+let puntos = 0;
+let ronda = 0;
+let total = 10;
+let respuesta = 0;
+let explicacion = "";
+let activo = false;
+let bloqueado = false;
+let comienzo = 0;
+let reloj;
+let nivelPartida = "normal";
+let anterior = "";
+
+function azar(min, max) {
+  return Math.floor(
+    Math.random() * (max - min + 1)
+  ) + min;
+}
+
+function mezclar(lista) {
+  for (let i = lista.length - 1; i > 0; i--) {
+    const j = azar(0, i);
+    [lista[i], lista[j]] = [lista[j], lista[i]];
+  }
+  return lista;
+}
+
+function generar() {
+  let numeros = [];
+  let a = azar(1, 12);
+  let b = azar(2, 9);
+  let tipo;
+
+  if (nivelPartida === "facil") {
+    tipo = azar(0, 1);
+  } else if (nivelPartida === "normal") {
+    tipo = azar(2, 4);
+  } else {
+    tipo = azar(5, 8);
+  }
+
+  switch (tipo) {
+
+    case 0:
+      for (let i = 0; i < 6; i++) {
+        numeros.push(a + i * b);
+      }
+      explicacion = "Se suma " + b + " en cada paso.";
+      break;
+
+    case 1:
+      a = azar(40, 80);
+      b = azar(2, 6);
+      for (let i = 0; i < 6; i++) {
+        numeros.push(a - i * b);
+      }
+      explicacion = "Se resta " + b + " en cada paso.";
+      break;
+
+    case 2:
+      a = azar(1, 5);
+      b = azar(2, 3);
+      for (let i = 0; i < 6; i++) {
+        numeros.push(a * Math.pow(b, i));
+      }
+      explicacion = "Cada número se multiplica por " + b + ".";
+      break;
+
+    case 3:
+      a = azar(1, 6);
+      for (let i = 0; i < 6; i++) {
+        numeros.push((a + i) ** 2);
+      }
+      explicacion = "Son cuadrados de números consecutivos.";
+      break;
+
+    case 4:
+      numeros = [azar(1, 5), azar(6, 10)];
+      while (numeros.length < 6) {
+        let n = numeros.length;
+        numeros.push(numeros[n-1] + numeros[n-2]);
+      }
+      explicacion = "Cada término es la suma de los dos anteriores.";
+      break;
+
+    case 5:
+      numeros = [a];
+      for (let i = 1; i < 6; i++) {
+        numeros.push(numeros[i-1] + b + i - 1);
+      }
+      explicacion = "La cantidad que se suma aumenta de uno en uno.";
+      break;
+
+    case 6:
+      a = azar(1, 4);
+      for (let i = 0; i < 6; i++) {
+        numeros.push((a + i) ** 3);
+      }
+      explicacion = "Son cubos de números consecutivos.";
+      break;
+
+    case 7:
+      numeros = [a];
+      b = azar(2, 5);
+      for (let i = 1; i < 6; i++) {
+        numeros.push(
+          i % 2 === 1
+          ? numeros[i-1] * 2
+          : numeros[i-1] + b
+        );
+      }
+      explicacion = "Se alterna multiplicar por 2 y sumar " + b + ".";
+      break;
+
+    case 8:
+      numeros = [a];
+      b = azar(1, 4);
+      for (let i = 1; i < 6; i++) {
+        numeros.push(numeros[i-1] * 2 + b);
+      }
+      explicacion = "Se multiplica por 2 y se suma " + b + ".";
+      break;
+  }
+
+  respuesta = numeros.pop();
+  return numeros;
+}
+
+function actualizar() {
+  $("vidas").textContent =
+    "❤️".repeat(vidas) + "🖤".repeat(3 - vidas);
+
+  $("puntos").textContent = puntos;
+  $("ronda").textContent =
+    "Ronda " + ronda + " de " + total;
+}
+
+function nuevaRonda() {
+  if (!activo) return;
+
+  ronda++;
+  bloqueado = false;
+  $("siguiente").hidden = true;
+
+  let numeros;
+  do {
+    numeros = generar();
+  } while (numeros.join(",") === anterior);
+
+  anterior = numeros.join(",");
+
+  $("secuencia").hidden = false;
+  $("secuencia").textContent =
+    numeros.join(" · ") + " · ?";
+
+  $("mensaje").textContent =
+    "¿Cuál es el siguiente número?";
+
+  let opciones = new Set([respuesta]);
+
+  let margen = Math.max(
+    5, Math.round(respuesta * 0.2)
+  );
+
+  while (opciones.size < 4) {
+    let candidato =
+      respuesta + azar(-margen, margen);
+
+    if (candidato >= 0) {
+      opciones.add(candidato);
+    }
+  }
+
+  $("opciones").innerHTML = "";
+
+  mezclar([...opciones]).forEach(valor => {
+    const boton = document.createElement("button");
+    boton.className = "opcion";
+    boton.textContent = valor;
+    boton.onclick = () => elegir(valor, boton);
+    $("opciones").appendChild(boton);
+  });
+
+  actualizar();
+}
+
+function elegir(valor, boton) {
+  if (!activo || bloqueado) return;
+  bloqueado = true;
+
+  document.querySelectorAll(".opcion").forEach(b => {
+    b.disabled = true;
+    if (Number(b.textContent) === respuesta) {
+      b.classList.add("correcta");
+    }
+  });
+
+  if (valor === respuesta) {
+    puntos += 100;
+    $("mensaje").textContent =
+      "¡Correcto! " + explicacion;
+  } else {
+    vidas--;
+    boton.classList.add("incorrecta");
+    $("mensaje").textContent =
+      "Incorrecto. La respuesta es " +
+      respuesta + ". " + explicacion;
+  }
+
+  actualizar();
+
+  $("siguiente").textContent =
+    vidas === 0 || ronda >= total
+    ? "Ver resultado"
+    : "Siguiente secuencia";
+
+  $("siguiente").hidden = false;
+}
+
+function mostrarRecord() {
+  let clave = "mente_logica_" + $("nivel").value;
+
+  try {
+    let record = Number(localStorage.getItem(clave) || 0);
+
+    $("record").textContent = record
+      ? "🏆 Récord: " + record + " puntos"
+      : "🏆 Sin récord todavía";
+  } catch {
+    $("record").textContent = "Récord no disponible";
+  }
+}
+
+function finalizar() {
+  activo = false;
+  clearInterval(reloj);
+
+  $("tiempo").textContent =
+    ((Date.now() - comienzo) / 1000).toFixed(1) + " s";
+
+  $("nivel").disabled = false;
+  $("siguiente").hidden = true;
+  $("secuencia").hidden = true;
+  $("opciones").innerHTML = "";
+
+  let clave = "mente_logica_" + nivelPartida;
+  let nuevoRecord = false;
+
+  try {
+    let record = Number(localStorage.getItem(clave) || 0);
+
+    if (puntos > record) {
+      localStorage.setItem(clave, puntos);
+      nuevoRecord = true;
+    }
+  } catch {}
+
+  $("mensaje").textContent =
+    (vidas > 0 ? "🎉 ¡Partida completada!" : "Fin de la partida.") +
+    " Puntuación: " + puntos +
+    ". Aciertos: " + (puntos / 100) +
+    " de " + ronda +
+    (nuevoRecord ? ". 🏆 ¡Nuevo récord!" : "");
+
+  $("inicio").textContent = "Jugar otra vez";
+  mostrarRecord();
+}
+
+function comenzar() {
+  clearInterval(reloj);
+
+  vidas = 3;
+  puntos = 0;
+  ronda = 0;
+  anterior = "";
+  nivelPartida = $("nivel").value;
+
+  total = nivelPartida === "facil" ? 8 :
+          nivelPartida === "normal" ? 10 : 12;
+
+  activo = true;
+  bloqueado = false;
+  comienzo = Date.now();
+
+  $("nivel").disabled = true;
+  $("inicio").textContent = "Reiniciar partida";
+  $("tiempo").textContent = "0.0 s";
+
+  reloj = setInterval(() => {
+    $("tiempo").textContent =
+      ((Date.now() - comienzo) / 1000).toFixed(1) + " s";
+  }, 100);
+
+  nuevaRonda();
+}
+
+$("siguiente").onclick = () => {
+  if (!activo) return;
+  if (vidas === 0 || ronda >= total) {
+    finalizar();
+  } else {
+    nuevaRonda();
+  }
+};
+
+$("inicio").onclick = comenzar;
+$("nivel").onchange = mostrarRecord;
+
+mostrarRecord();
+</script>
+
+</body>
+</html>

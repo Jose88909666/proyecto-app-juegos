@@ -1,0 +1,253 @@
+ 
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MENTE - Memoria</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  background: #101827;
+  color: white;
+  font-family: Arial, sans-serif;
+  text-align: center;
+  margin: 0;
+  padding: 16px;
+}
+h1 { color: #a99aff; }
+a { color: #b5a7ff; }
+button, select {
+  background: #202e45;
+  color: white;
+  border: 1px solid #465674;
+  border-radius: 12px;
+  padding: 12px;
+  font-size: 16px;
+}
+.stats {
+  display: flex;
+  justify-content: space-around;
+  background: #202e45;
+  padding: 15px 5px;
+  border-radius: 12px;
+  margin: 20px 0;
+}
+#tablero {
+  display: grid;
+  gap: 8px;
+  max-width: 500px;
+  margin: 20px auto;
+}
+.tarjeta {
+  aspect-ratio: 1;
+  padding: 0;
+  font-size: clamp(20px, 6vw, 36px);
+  cursor: pointer;
+}
+.visible {
+  background: #365780;
+}
+.acertada {
+  visibility: hidden;
+}
+#mensaje {
+  color: #f4d06f;
+  min-height: 24px;
+}
+</style>
+</head>
+<body>
+
+<a href="index.html">← Menú principal</a>
+
+<h1>Memoria</h1>
+
+<p>Memoriza las tarjetas y encuentra las parejas.</p>
+
+<label for="nivel">Dificultad:</label>
+<select id="nivel">
+  <option value="4">Fácil</option>
+  <option value="6" selected>Normal</option>
+  <option value="10">Difícil</option>
+</select>
+
+<div class="stats">
+  <span>Puntos: <b id="puntos">0</b></span>
+  <span>Errores: <b id="errores">0</b></span>
+  <span>Tiempo: <b id="tiempo">0</b> s</span>
+</div>
+
+<p id="record"></p>
+<h3 id="mensaje">Pulsa Comenzar partida</h3>
+
+<div id="tablero"></div>
+
+<button onclick="comenzar()">Comenzar partida</button>
+
+<script>
+const simbolos = [
+  "🍎","⭐","🚗","🐶","⚽",
+  "🌙","🍇","🐱","🎸","🚀"
+];
+
+let primera = null;
+let bloqueo = true;
+let puntos = 0;
+let errores = 0;
+let parejas = 0;
+let total = 6;
+let inicio = 0;
+let reloj;
+let cuenta;
+let espera;
+
+const tablero = document.getElementById("tablero");
+const nivel = document.getElementById("nivel");
+const mensaje = document.getElementById("mensaje");
+
+function actualizarRecord() {
+  let record = localStorage.getItem("memoria_" + nivel.value);
+  document.getElementById("record").textContent =
+    record ? "🏆 Récord: " + record + " s" : "🏆 Sin récord";
+}
+
+nivel.addEventListener("change", actualizarRecord);
+
+function comenzar() {
+  clearInterval(reloj);
+  clearInterval(cuenta);
+  clearTimeout(espera);
+
+  primera = null;
+  bloqueo = true;
+  puntos = 0;
+  errores = 0;
+  parejas = 0;
+  total = Number(nivel.value);
+  nivel.disabled = true;
+
+  document.getElementById("puntos").textContent = 0;
+  document.getElementById("errores").textContent = 0;
+  document.getElementById("tiempo").textContent = 0;
+
+  tablero.innerHTML = "";
+  tablero.style.gridTemplateColumns =
+    "repeat(" + (total === 10 ? 5 : 4) + ", 1fr)";
+
+  let cartas = simbolos.slice(0, total);
+  cartas = cartas.concat(cartas);
+
+  for (let i = cartas.length - 1; i > 0; i--) {
+    let j = Math.floor(Math.random() * (i + 1));
+    [cartas[i], cartas[j]] = [cartas[j], cartas[i]];
+  }
+
+  cartas.forEach(simbolo => {
+    let tarjeta = document.createElement("button");
+    tarjeta.className = "tarjeta visible";
+    tarjeta.dataset.simbolo = simbolo;
+    tarjeta.textContent = simbolo;
+    tarjeta.onclick = () => seleccionar(tarjeta);
+    tablero.appendChild(tarjeta);
+  });
+
+  let segundos = 5;
+  mensaje.textContent = "Memoriza: " + segundos;
+
+  cuenta = setInterval(() => {
+    segundos--;
+
+    if (segundos > 0) {
+      mensaje.textContent = "Memoriza: " + segundos;
+    } else {
+      clearInterval(cuenta);
+
+      document.querySelectorAll(".tarjeta").forEach(t => {
+        t.textContent = "?";
+        t.classList.remove("visible");
+      });
+
+      bloqueo = false;
+      mensaje.textContent = "¡Encuentra las parejas!";
+      inicio = Date.now();
+
+      reloj = setInterval(() => {
+        document.getElementById("tiempo").textContent =
+          ((Date.now() - inicio) / 1000).toFixed(1);
+      }, 100);
+    }
+  }, 1000);
+}
+
+function seleccionar(tarjeta) {
+  if (bloqueo ||
+      tarjeta === primera ||
+      tarjeta.classList.contains("acertada")) return;
+
+  tarjeta.textContent = tarjeta.dataset.simbolo;
+  tarjeta.classList.add("visible");
+
+  if (!primera) {
+    primera = tarjeta;
+    return;
+  }
+
+  bloqueo = true;
+
+  if (primera.dataset.simbolo === tarjeta.dataset.simbolo) {
+    puntos += 10;
+    parejas++;
+
+    document.getElementById("puntos").textContent = puntos;
+
+    espera = setTimeout(() => {
+      primera.classList.add("acertada");
+      tarjeta.classList.add("acertada");
+      primera = null;
+      bloqueo = false;
+
+      if (parejas === total) finalizar();
+    }, 350);
+
+  } else {
+    errores++;
+    document.getElementById("errores").textContent = errores;
+
+    espera = setTimeout(() => {
+      primera.textContent = "?";
+      tarjeta.textContent = "?";
+      primera.classList.remove("visible");
+      tarjeta.classList.remove("visible");
+      primera = null;
+      bloqueo = false;
+    }, 800);
+  }
+}
+
+function finalizar() {
+  clearInterval(reloj);
+  bloqueo = true;
+  nivel.disabled = false;
+
+  let tiempo = ((Date.now() - inicio) / 1000).toFixed(1);
+  document.getElementById("tiempo").textContent = tiempo;
+
+  let clave = "memoria_" + total;
+  let anterior = localStorage.getItem(clave);
+
+  if (!anterior || Number(tiempo) < Number(anterior)) {
+    localStorage.setItem(clave, tiempo);
+    mensaje.textContent = "🏆 ¡Nuevo récord!";
+  } else {
+    mensaje.textContent = "🎉 ¡Partida completada!";
+  }
+
+  actualizarRecord();
+}
+
+actualizarRecord();
+</script>
+
+</body>
+</html>

@@ -361,7 +361,28 @@ function mostrarRecord() {
 
 function finalizar() {
   activo = false;
-  clearInterval(reloj);
+  clearInterval(reloj);  try {
+    let historial = JSON.parse(
+      localStorage.getItem("mente_historial") || "[]"
+    );
+
+    historial.push({
+      juego: "logica",
+      nivel: nivelPartida,
+      puntos: puntos,
+      aciertos: puntos / 100,
+      errores: 3 - vidas,
+      tiempo: (Date.now() - comienzo) / 1000,
+      fecha: new Date().toISOString()
+    });
+
+    localStorage.setItem(
+      "mente_historial",
+      JSON.stringify(historial)
+    );
+  } catch (error) {
+    console.error(error);
+  }
 
   $("tiempo").textContent =
     ((Date.now() - comienzo) / 1000).toFixed(1) + " s";

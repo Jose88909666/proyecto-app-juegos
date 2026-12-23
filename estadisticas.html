@@ -1,0 +1,211 @@
+ 
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MENTE - Estadísticas</title>
+<style>
+* {
+  box-sizing: border-box;
+}
+body {
+  background: #101827;
+  color: white;
+  font-family: Arial, sans-serif;
+  text-align: center;
+  padding: 16px;
+  margin: 0;
+}
+h1 {
+  color: #a99aff;
+}
+a {
+  color: #b5a7ff;
+}
+.resumen {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  max-width: 600px;
+  margin: 20px auto;
+}
+.tarjeta {
+  background: #202e45;
+  border-radius: 15px;
+  padding: 18px;
+}
+.numero {
+  font-size: 30px;
+  color: #a99aff;
+  font-weight: bold;
+  margin-top: 10px;
+}
+.juego {
+  background: #202e45;
+  border: 1px solid #354563;
+  border-radius: 15px;
+  padding: 18px;
+  margin: 12px auto;
+  max-width: 600px;
+  text-align: left;
+}
+.juego h3 {
+  margin-top: 0;
+}
+.barra {
+  background: #354563;
+  height: 12px;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.progreso {
+  background: #a99aff;
+  height: 100%;
+}
+small {
+  color: #b5bfd0;
+}
+</style>
+</head>
+<body>
+
+<a href="index.html">← Menú principal</a>
+
+<h1>🏆 Estadísticas</h1>
+<p>Conoce tu rendimiento y evolución</p>
+
+<div class="resumen">
+  <div class="tarjeta">
+    Partidas
+    <div class="numero" id="partidas">0</div>
+  </div>
+  <div class="tarjeta">
+    Aciertos
+    <div class="numero" id="aciertos">—</div>
+  </div>
+  <div class="tarjeta">
+    Puntos totales
+    <div class="numero" id="puntos">0</div>
+  </div>
+  <div class="tarjeta">
+    Tiempo jugado
+    <div class="numero" id="tiempo">0 min</div>
+  </div>
+</div>
+
+<h2>Rendimiento por juego</h2>
+
+<div id="juegos"></div>
+
+<h2>Historial reciente</h2>
+<div id="historial"></div>
+
+<p><small>Los datos se guardan en este navegador.</small></p>
+
+<script>
+const juegos = [
+  ["geometria", "🔷 Geometría"],
+  ["atencion", "🔢 Atención"],
+  ["memoria", "🧠 Memoria"],
+  ["espacial", "🧩 Visión espacial"],
+  ["logica", "💡 Lógica"]
+];
+
+let datos = [];
+
+try {
+  const guardados = JSON.parse(
+    localStorage.getItem("mente_historial") || "[]"
+  );
+  if (Array.isArray(guardados)) {
+    datos = guardados.filter(
+      d => d && juegos.some(j => j[0] === d.juego)
+    );
+  }
+} catch (error) {
+  datos = [];
+}
+
+function suma(lista, campo) {
+  return lista.reduce(
+    (total, d) => total + Math.max(
+      0, Number(d[campo]) || 0
+    ), 0
+  );
+}
+
+function porcentaje(lista) {
+  const correctas = suma(lista, "aciertos");
+  const intentos = correctas + suma(lista, "errores");
+  return intentos
+    ? Math.round(correctas / intentos * 100)
+    : null;
+}
+
+function texto(id, valor) {
+  document.getElementById(id).textContent = valor;
+}
+
+texto("partidas", datos.length);
+texto("puntos", suma(datos, "puntos"));
+texto("tiempo",
+  (suma(datos, "tiempo") / 60).toFixed(1) + " min"
+);
+
+const global = porcentaje(datos);
+texto("aciertos", global === null ? "—" : global + "%");
+
+const panel = document.getElementById("juegos");
+
+juegos.forEach(([clave, nombre]) => {
+  const lista = datos.filter(d => d.juego === clave);
+  const p = porcentaje(lista);
+  const record = Math.max(
+    0, ...lista.map(d => Number(d.puntos) || 0)
+  );
+
+  const tarjeta = document.createElement("div");
+  tarjeta.className = "juego";
+
+  tarjeta.innerHTML = `
+    <h3>${nombre}</h3>
+    <p>Partidas: ${lista.length}</p>
+    <p>Mejor puntuación: ${lista.length ? record : "—"}</p>
+    <p>Aciertos: ${p === null ? "—" : p + "%"}</p>
+    <div class="barra">
+      <div class="progreso"
+        style="width:${p || 0}%">
+      </div>
+    </div>
+    <p><small>${lista.length
+      ? "Resultados registrados"
+      : "Sin partidas registradas"
+    }</small></p>
+  `;
+
+  panel.appendChild(tarjeta);
+});
+
+const historial = document.getElementById("historial");
+
+if (!datos.length) {
+  historial.textContent = "Todavía no hay partidas registradas.";
+} else {
+  datos.slice(-10).reverse().forEach(d => {
+    const tarjeta = document.createElement("div");
+    tarjeta.className = "juego";
+
+    const nombre = juegos.find(j => j[0] === d.juego)[1];
+
+    tarjeta.textContent =
+      nombre + " | Puntos: " + (Number(d.puntos) || 0)
+      + " | Tiempo: " + (Number(d.tiempo) || 0) + " s";
+
+    historial.appendChild(tarjeta);
+  });
+}
+</script>
+
+</body>
+</html>

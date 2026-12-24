@@ -260,6 +260,28 @@ function finish(won) {
   elapsed = (performance.now() - started) / 1000;
   stopTimer();
 
+  try {
+    let historial = JSON.parse(
+      localStorage.getItem("mente_historial") || "[]"
+    );
+
+    historial.push({
+      juego: "atencion",
+      nivel: $("level").value,
+      puntos: score,
+      aciertos: next - 1,
+      errores: 3 - lives,
+      tiempo: elapsed,
+      fecha: new Date().toISOString()
+    });
+
+    localStorage.setItem(
+      "mente_historial",
+      JSON.stringify(historial)
+    );
+  } catch (error) {
+    console.error(error);
+  }
   $("board").querySelectorAll("button").forEach(button => {
     button.disabled = true;
   });

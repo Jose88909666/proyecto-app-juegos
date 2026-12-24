@@ -127,6 +127,7 @@ function updateStats() {
 }
 
 function startGame() {
+window.geometriaInicio = Date.now();
   selected = null;
   score = 0;
   errors = 0;
@@ -203,6 +204,28 @@ function choose(button) {
   updateStats();
 
   if (pairs === total) {
+  try {
+    let historial = JSON.parse(
+      localStorage.getItem("mente_historial") || "[]"
+    );
+
+    historial.push({
+      juego: "geometria",
+      nivel: String(total),
+      puntos: score,
+      aciertos: pairs,
+      errores: errors,
+      tiempo: (Date.now() - window.geometriaInicio) / 1000,
+      fecha: new Date().toISOString()
+    });
+
+    localStorage.setItem(
+      "mente_historial",
+      JSON.stringify(historial)
+    );
+  } catch (error) {
+    console.error(error);
+  }
     message.style.color = "#6ee7a0";
     message.textContent =
       "¡Felicitaciones! Completaste todas las parejas.";

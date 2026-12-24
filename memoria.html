@@ -227,6 +227,28 @@ function seleccionar(tarjeta) {
 
 function finalizar() {
   clearInterval(reloj);
+  try {
+    let historial = JSON.parse(
+      localStorage.getItem("mente_historial") || "[]"
+    );
+
+    historial.push({
+      juego: "memoria",
+      nivel: nivel.value,
+      puntos: parejas * 10,
+      aciertos: parejas,
+      errores: errores,
+      tiempo: (Date.now() - inicio) / 1000,
+      fecha: new Date().toISOString()
+    });
+
+    localStorage.setItem(
+      "mente_historial",
+      JSON.stringify(historial)
+    );
+  } catch (error) {
+    console.error(error);
+  }
   bloqueo = true;
   nivel.disabled = false;
 

@@ -92,6 +92,15 @@ small {
     Tiempo jugado
     <div class="numero" id="tiempo">0 min</div>
   </div>
+<div class="tarjeta">
+  Puntos de juegos
+  <div class="numero" id="puntosJuegos">0</div>
+</div>
+
+<div class="tarjeta">
+  Recompensas
+  <div class="numero" id="puntosRecompensas">0</div>
+</div>
 </div>
 
 <h2>Rendimiento por juego</h2>
@@ -165,6 +174,8 @@ try {
 }
 
 texto("puntos", puntosJuegos + puntosRecompensas);
+texto("puntosJuegos", puntosJuegos);
+texto("puntosRecompensas", puntosRecompensas);
 texto("tiempo",
   (suma(datos, "tiempo") / 60).toFixed(1) + " min"
 );

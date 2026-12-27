@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MENTE - Retos diarios</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  background: #101827;
+  color: white;
+  font-family: Arial, sans-serif;
+  text-align: center;
+  padding: 16px;
+  margin: 0;
+}
+
+h1 {
+  color: #a99aff;
+}
+
+a {
+  color: #b5a7ff;
+}
+
+.panel {
+  background: #202e45;
+  border: 1px solid #354560;
+  border-radius: 16px;
+  padding: 20px;
+  margin: 15px auto;
+  max-width: 550px;
+}
+
+.barra {
+  background: #354560;
+  height: 14px;
+  border-radius: 10px;
+  overflow: hidden;
+  margin-top: 15px;
+}
+
+.progreso {
+  background: #a99aff;
+  height: 100%;
+  width: 0%;
+  transition: width 0.4s;
+}
+
+button {
+  background: #a99aff;
+  color: #101827;
+  border: none;
+  border-radius: 12px;
+  padding: 14px;
+  font-size: 16px;
+  font-weight: bold;
+  width: 100%;
+}
+
+button:disabled {
+  background: #354560;
+  color: #aab5c8;
+}
+
+#mensaje {
+  color: #6ee7a0;
+}
+
+#premios {
+  color: #f5ce68;
+  font-size: 32px;
+}
+</style>
+</head>
+
+<body>
+
+<a href="index.html">← Menú principal</a>
+
+<h1>🎯 Retos diarios</h1>
+
+<p id="fecha"></p>
+<p>Completa las tres misiones del día.</p>
+
+<div class="panel">
+  <h3>🎮 Juega tres partidas</h3>
+  <p id="partidas">0 / 3</p>
+  <div class="barra">
+    <div class="progreso" id="barra1"></div>
+  </div>
+</div>
+
+<div class="panel">
+  <h3>⭐ Consigue 200 puntos</h3>
+  <p id="puntos">0 / 200</p>
+  <div class="barra">
+    <div class="progreso" id="barra2"></div>
+  </div>
+</div>
+
+<div class="panel">
+  <h3>🧠 Completa una partida de Memoria</h3>
+  <p id="memoria">0 / 1</p>
+  <div class="barra">
+    <div class="progreso" id="barra3"></div>
+  </div>
+</div>
+
+<div class="panel">
+  <h2>🏆 Recompensa diaria</h2>
+  <p>50 puntos adicionales</p>
+
+  <button id="reclamar" onclick="reclamar()">
+    Reclamar recompensa
+  </button>
+
+  <p id="mensaje"></p>
+</div>
+
+<div class="panel">
+  <h3>Recompensas acumuladas</h3>
+  <div id="premios">0</div>
+  <p>Puntos de recompensa</p>
+</div>
+
+<script>
+
+const $ = id => document.getElementById(id);
+
+function diaLocal(fecha) {
+  return fecha.getFullYear() + "-" +
+    String(fecha.getMonth() + 1).padStart(2, "0") + "-" +
+    String(fecha.getDate()).padStart(2, "0");
+}
+
+function leer(clave, defecto) {
+  try {
+    return JSON.parse(
+      localStorage.getItem(clave)
+    ) ?? defecto;
+  } catch {
+    return defecto;
+  }
+}
+
+function datos() {
+  const hoy = diaLocal(new Date());
+
+  const historial = leer("mente_historial", []);
+
+  const partidas = historial.filter(p =>
+    diaLocal(new Date(p.fecha)) === hoy
+  );
+
+  const puntos = partidas.reduce(
+    (suma, p) => suma + (Number(p.puntos) || 0), 0
+  );
+
+  const memoria = partidas.filter(
+    p => p.juego === "memoria"
+  ).length;
+
+  return {
+    hoy,
+    partidas: partidas.length,
+    puntos,
+    memoria
+  };
+}
+
+function completado(d) {
+  return d.partidas >= 3 &&
+         d.puntos >= 200 &&
+         d.memoria >= 1;
+}
+
+function barra(id, valor, meta) {
+  $(id).style.width =
+    Math.min(100, Math.max(0, valor / meta * 100)) + "%";
+}
+
+function actualizar() {
+
+  const d = datos();
+
+  const premios = leer("mente_recompensas", {});
+
+  $("fecha").textContent =
+    new Date().toLocaleDateString("es-CL");
+
+  $("partidas").textContent = d.partidas + " / 3";
+  $("puntos").textContent = d.puntos + " / 200";
+  $("memoria").textContent = d.memoria + " / 1";
+
+  barra("barra1", d.partidas, 3);
+  barra("barra2", d.puntos, 200);
+  barra("barra3", d.memoria, 1);
+
+  $("premios").textContent =
+    Object.values(premios).reduce(
+      (suma, valor) => suma + Number(valor), 0
+    );
+
+  $("reclamar").disabled =
+    !completado(d) || Boolean(premios[d.hoy]);
+
+  if (premios[d.hoy]) {
+    $("mensaje").textContent =
+      "✓ Recompensa recibida. ¡Vuelve mañana!";
+  } else if (completado(d)) {
+    $("mensaje").textContent =
+      "¡Felicitaciones! Completaste los retos.";
+  } else {
+    $("mensaje").textContent =
+      "Completa las tres misiones.";
+  }
+}
+
+function reclamar() {
+
+  const d = datos();
+
+  const premios = leer("mente_recompensas", {});
+
+  if (!completado(d) || premios[d.hoy]) return;
+
+  premios[d.hoy] = 50;
+
+  try {
+    localStorage.setItem(
+      "mente_recompensas",
+      JSON.stringify(premios)
+    );
+    actualizar();
+  } catch {
+    $("mensaje").textContent =
+      "No se pudo guardar la recompensa.";
+  }
+}
+
+actualizar();
+
+setInterval(actualizar, 5000);
+
+window.addEventListener("pageshow", actualizar);
+window.addEventListener("storage", actualizar);
+
+</script>
+
+</body>
+</html>

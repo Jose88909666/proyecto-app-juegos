@@ -272,7 +272,7 @@ function crearRutina(minutos) {
   rutina = {
     dia: hoy,
     minutos,
-    inicio: Date.now(),
+    inicio: rutina?.dia === hoy ? rutina.inicio : Date.now(),
     juegos: ordenados.slice(0, cantidad)
       .map(j => j.id)
   };

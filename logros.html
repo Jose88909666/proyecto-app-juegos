@@ -1,0 +1,411 @@
+ 
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MENTE - Logros</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  font-family: Arial, sans-serif;
+  background: #101827;
+  color: white;
+  text-align: center;
+  margin: 0;
+  padding: 20px;
+}
+
+a {
+  color: #a99aff;
+}
+
+h1 {
+  color: #a99aff;
+}
+
+.panel {
+  background: #202e45;
+  border: 1px solid #354563;
+  border-radius: 16px;
+  padding: 20px;
+  max-width: 600px;
+  margin: 20px auto;
+}
+
+.barra {
+  background: #354563;
+  height: 12px;
+  border-radius: 10px;
+  overflow: hidden;
+  margin: 15px 0;
+}
+
+.progreso {
+  background: #a99aff;
+  height: 100%;
+  border-radius: 10px;
+  transition: width 0.4s;
+}
+
+#medallas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  max-width: 600px;
+  margin: auto;
+}
+
+.medalla {
+  background: #202e45;
+  border: 1px solid #354563;
+  border-radius: 16px;
+  padding: 18px 10px;
+}
+
+.desbloqueada {
+  border: 2px solid #eac76a;
+}
+
+.bloqueada {
+  color: #b5bfd0;
+}
+
+.icono {
+  font-size: 42px;
+  margin-bottom: 10px;
+}
+
+.nombre {
+  font-size: 17px;
+  font-weight: bold;
+}
+
+.descripcion {
+  font-size: 14px;
+  min-height: 34px;
+  margin: 12px 0;
+}
+
+.estado {
+  font-size: 13px;
+  color: #b5bfd0;
+}
+
+.desbloqueada .estado {
+  color: #6ee7a0;
+}
+
+#contador {
+  font-size: 30px;
+  color: #eac76a;
+}
+
+#mensaje {
+  color: #6ee7a0;
+}
+
+</style>
+</head>
+
+<body>
+
+<a href="index.html">← Menú principal</a>
+
+<h1>🏆 Mis logros</h1>
+
+<p>Cada esfuerzo cuenta</p>
+
+<div class="panel">
+
+  <div id="contador">0 de 10 medallas</div>
+
+  <div class="barra">
+    <div class="progreso"
+         id="progresoGeneral"
+         style="width:0%">
+    </div>
+  </div>
+
+  <p id="porcentaje">0 % completado</p>
+
+  <p id="mensaje">
+    Sigue jugando para conseguir medallas.
+  </p>
+
+</div>
+
+<div id="medallas"></div>
+
+<p style="color:#aab5c8;margin-top:30px;">
+  Entrena · Aprende · Supera
+</p>
+
+<script>
+
+function actualizarLogros() {
+
+  let historial = [];
+
+  try {
+    historial = JSON.parse(
+      localStorage.getItem("mente_historial") || "[]"
+    );
+  } catch (error) {
+    historial = [];
+  }
+
+  if (!Array.isArray(historial)) {
+    historial = [];
+  }
+
+  const juegosValidos = [
+    "geometria",
+    "atencion",
+    "memoria",
+    "espacial",
+    "logica"
+  ];
+
+  historial = historial.filter(
+    p => p && juegosValidos.includes(p.juego)
+  );
+
+  const partidas = historial.length;
+
+  const puntos = historial.reduce(
+    (total, p) => total +
+    (Number.isFinite(Number(p.puntos))
+      ? Number(p.puntos) : 0),
+    0
+  );
+
+  const juegos = new Set(
+    historial.map(p => p.juego)
+  ).size;
+
+  const perfecta = historial.some(p =>
+    p.errores !== undefined &&
+    p.errores !== null &&
+    p.errores !== "" &&
+    Number(p.errores) === 0 &&
+    Number(p.aciertos) > 0
+  );
+
+  function numeroDia(fecha) {
+    return Date.UTC(
+      fecha.getFullYear(),
+      fecha.getMonth(),
+      fecha.getDate()
+    ) / 86400000;
+  }
+
+  const hoy = numeroDia(new Date());
+
+  const dias = [...new Set(
+    historial
+      .filter(p => p.fecha)
+      .map(p => numeroDia(new Date(p.fecha)))
+      .filter(d => Number.isFinite(d) && d <= hoy)
+  )].sort((a, b) => a - b);
+
+  let mejorRacha = 0;
+  let consecutivos = 0;
+
+  dias.forEach((d, i) => {
+
+    consecutivos =
+      i > 0 && d === dias[i - 1] + 1
+      ? consecutivos + 1
+      : 1;
+
+    mejorRacha = Math.max(
+      mejorRacha, consecutivos
+    );
+
+  });
+
+  const logros = [
+
+    {
+      icono: "🎮",
+      nombre: "Primer paso",
+      descripcion: "Completa tu primera partida",
+      valor: partidas,
+      meta: 1
+    },
+
+    {
+      icono: "🥉",
+      nombre: "Principiante activo",
+      descripcion: "Completa 10 partidas",
+      valor: partidas,
+      meta: 10
+    },
+
+    {
+      icono: "🥈",
+      nombre: "Perseverante",
+      descripcion: "Completa 50 partidas",
+      valor: partidas,
+      meta: 50
+    },
+
+    {
+      icono: "🥇",
+      nombre: "Veterano",
+      descripcion: "Completa 100 partidas",
+      valor: partidas,
+      meta: 100
+    },
+
+    {
+      icono: "🔥",
+      nombre: "Constancia",
+      descripcion: "Juega 3 días consecutivos",
+      valor: mejorRacha,
+      meta: 3
+    },
+
+    {
+      icono: "⚡",
+      nombre: "Disciplina",
+      descripcion: "Juega 7 días consecutivos",
+      valor: mejorRacha,
+      meta: 7
+    },
+
+    {
+      icono: "💎",
+      nombre: "Imparable",
+      descripcion: "Juega 30 días consecutivos",
+      valor: mejorRacha,
+      meta: 30
+    },
+
+    {
+      icono: "🎯",
+      nombre: "Precisión perfecta",
+      descripcion: "Completa una partida sin errores",
+      valor: perfecta ? 1 : 0,
+      meta: 1
+    },
+
+    {
+      icono: "🧠",
+      nombre: "Mente completa",
+      descripcion: "Juega los cinco tipos de juegos",
+      valor: juegos,
+      meta: 5
+    },
+
+    {
+      icono: "🏆",
+      nombre: "Maestro",
+      descripcion: "Consigue 10.000 puntos de juegos",
+      valor: puntos,
+      meta: 10000
+    }
+
+  ];
+
+  const contenedor =
+    document.getElementById("medallas");
+
+  contenedor.innerHTML = "";
+
+  let obtenidas = 0;
+
+  logros.forEach(logro => {
+
+    const conseguido =
+      logro.valor >= logro.meta;
+
+    if (conseguido) obtenidas++;
+
+    const avance = Math.min(
+      100,
+      Math.max(0, logro.valor / logro.meta * 100)
+    );
+
+    const tarjeta =
+      document.createElement("div");
+
+    tarjeta.className = "medalla " +
+      (conseguido
+        ? "desbloqueada"
+        : "bloqueada");
+
+    tarjeta.innerHTML = `
+      <div class="icono">
+        ${conseguido ? logro.icono : "🔒"}
+      </div>
+
+      <div class="nombre">
+        ${logro.nombre}
+      </div>
+
+      <div class="descripcion">
+        ${logro.descripcion}
+      </div>
+
+      <div class="barra">
+        <div class="progreso"
+             style="width:${avance}%">
+        </div>
+      </div>
+
+      <div class="estado">
+        ${conseguido
+          ? "✓ Desbloqueada"
+          : Math.min(logro.valor, logro.meta)
+              .toLocaleString("es-CL") +
+            " / " +
+            logro.meta.toLocaleString("es-CL")}
+      </div>
+    `;
+
+    contenedor.appendChild(tarjeta);
+
+  });
+
+  const porcentaje = Math.round(
+    obtenidas / logros.length * 100
+  );
+
+  document.getElementById("contador")
+    .textContent =
+      obtenidas + " de " +
+      logros.length + " medallas";
+
+  document.getElementById("progresoGeneral")
+    .style.width = porcentaje + "%";
+
+  document.getElementById("porcentaje")
+    .textContent = porcentaje + " % completado";
+
+  document.getElementById("mensaje")
+    .textContent = obtenidas === logros.length
+      ? "¡Felicitaciones! Conseguiste todas las medallas."
+      : "Sigue jugando para conseguir nuevas medallas.";
+
+}
+
+actualizarLogros();
+
+window.addEventListener(
+  "pageshow", actualizarLogros
+);
+
+window.addEventListener(
+  "storage", actualizarLogros
+);
+
+</script>
+
+</body>
+</html>

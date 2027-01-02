@@ -344,6 +344,23 @@ function mostrar() {
 
   const total = rutina.juegos.length;
 
+if (total > 0 && completados === total) {
+  try {
+    const dias = JSON.parse(
+      localStorage.getItem("mente_dias_entrenados") || "[]"
+    );
+
+    if (!dias.includes(rutina.dia)) {
+      dias.push(rutina.dia);
+      localStorage.setItem(
+        "mente_dias_entrenados",
+        JSON.stringify(dias)
+      );
+    }
+  } catch (error) {
+    console.error(error);
+  }
+}
   document.getElementById("progreso").textContent =
     completados + " / " + total;
 
